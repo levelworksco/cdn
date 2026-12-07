@@ -215,7 +215,7 @@ const CITATIONS_STYLES = new Set(['none', 'chip', 'number', 'link']);
 // Reading" list back so it never appears before the AI Overview is fully on
 // screen. This is the cap — if the overview hasn't finished by now, show the
 // hits anyway rather than keep the user waiting. See _fetchSummaryStream.
-const STREAM_HITS_GATE_MS = 3000;
+const STREAM_HITS_GATE_MS = 4000;
 
 function normalizeCitationsStyle(value) {
   const v = String(value ?? '').trim().toLowerCase();

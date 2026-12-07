@@ -215,7 +215,7 @@ const CITATIONS_STYLES = new Set(['none', 'chip', 'number', 'link']);
 // Reading" list back so it never appears before the AI Overview is fully on
 // screen. This is the cap — if the overview hasn't finished by now, show the
 // hits anyway rather than keep the user waiting. See _fetchSummaryStream.
-const STREAM_HITS_GATE_MS = 3000;
+const STREAM_HITS_GATE_MS = 4000;
 
 // Fallback index for the parallel products search (see _fetchProducts).
 // Used unless a products-index attribute is set on the tag, which overrides it.

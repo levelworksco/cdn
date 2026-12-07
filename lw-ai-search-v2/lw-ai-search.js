@@ -420,6 +420,8 @@ import { flowStyles, flowName, flowWords } from '../lw-flow/lw-flow.js';
 //                           Empty means same-origin (/api/v1/search/…).
 //   search-key    (String)  X-API-KEY value
 //   search-index  (String)  index to search, default "all"
+//   collections   (String)  one collection id; the products search is sent
+//                           filter: { collections: [id] }. Products only.
 //   semantic-ratio(Number)  0–1 keyword/semantic blend, default 0.5
 //   search-placeholder (String) modal input placeholder
 //   overview-heading    (String) overview section title, "AI Answer"
@@ -595,6 +597,9 @@ export class LwAiSearch extends LitElement {
     // key-scoped separately, so it carries its own key.
     productsIndex: { type: String, attribute: 'products-index' },
     productsSearchKey: { type: String, attribute: 'products-search-key' },
+    // A single collection id. Sent to the products search only, as
+    // filter: { collections: [id] } -- the blog/summary calls are untouched.
+    collections: { type: String, attribute: 'collections' },
     // How the Recommended Products row under the answer is drawn. The three
     // flags take "true" / "false"; they are passed straight to the element.
     productsHeading: { type: String, attribute: 'products-heading' },
@@ -2749,6 +2754,7 @@ export class LwAiSearch extends LitElement {
     // Empty by default ("not received") so the getter falls back to
     // PRODUCTS_INDEX; a products-index attribute overrides it.
     this.productsIndex = '';
+    this.collections = '';
     // Empty falls back to searchKey in _fetchProducts; set products-search-key
     // on the tag to the products index's own key.
     this.productsSearchKey = '';
@@ -4292,6 +4298,13 @@ export class LwAiSearch extends LitElement {
     return `${base}/api/v1/search/${encodeURIComponent(this._productsIndex)}`;
   }
 
+  // Filter for the products search only. The `collections` attribute holds
+  // one id; empty means no filter.
+  get _productsFilter() {
+    const id = String(this.collections ?? '').trim();
+    return id ? { collections: [id] } : {};
+  }
+
   async _fetchProducts(query) {
     // One controller per request: a rapid re-search must not let a stale
     // response overwrite a newer one.
@@ -4314,7 +4327,7 @@ export class LwAiSearch extends LitElement {
         // fixed at 5, page at 1.
         body: JSON.stringify({
           query,
-          filter: {},
+          filter: this._productsFilter,
           limit: 4,
           page: 1,
           semanticRatio: Number(this.semanticRatio),

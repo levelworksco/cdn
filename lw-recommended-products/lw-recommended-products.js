@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/all/lit-all.min.js';
+import { renderMarks } from '../lw-highlight/lw-highlight.js';
 import { flowStyles, flowName, flowWords } from '../lw-flow/lw-flow.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -154,6 +155,15 @@ export class LwRecommendedProducts extends LitElement {
       overflow: hidden;
     }
     .title:hover { text-decoration: underline; }
+
+    /* Search highlight (<mark> from the backend): soft chip-coloured tint,
+       not the browser's bright yellow. */
+    mark {
+      background: var(--pl-mark-bg, var(--pl-category-bg, #fdecc8));
+      color: inherit;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
 
     .price {
       font-size: 14px;
@@ -394,10 +404,10 @@ export class LwRecommendedProducts extends LitElement {
         </a>
         <div class="body">
           <a class="title" href=${href ?? nothing} target=${href ? '_blank' : nothing}
-             rel=${href ? 'noopener noreferrer' : nothing} @click=${open}>${product.title}</a>
+             rel=${href ? 'noopener noreferrer' : nothing} @click=${open}>${renderMarks(product.titleMarked ?? product.title)}</a>
           ${price ? html`<span class="price">${price}</span>` : nothing}
           ${this.showDescription && product.description
-            ? html`<p class="desc">${product.description}</p>` : nothing}
+            ? html`<p class="desc">${renderMarks(product.descriptionMarked ?? product.description)}</p>` : nothing}
           ${this.showAddToCart
             ? html`<button class="cart" type="button"
                            @click=${() => this._emit('add-to-cart', product)}>Add to cart</button>`

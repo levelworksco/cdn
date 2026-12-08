@@ -5137,11 +5137,16 @@ export class LwAiSearch extends LitElement {
 
     return {
       id: hit.id,
-      // Products show the title as plain text, no highlight.
+      // `title` / `description` stay plain text (events, alt text, analytics);
+      // the *Marked twins keep <mark> so the card can highlight them.
       title: stripMarks(hit.title ?? hit.name ?? ''),
+      titleMarked: hit.title ?? hit.name ?? '',
       image,
       price: this._productPrice(hit),
       description: htmlToText(hit.matchedPassage ?? hit.summary ?? hit.description ?? hit.body),
+      descriptionMarked: hit.matchedPassage != null
+        ? htmlToTextKeepMarks(hit.matchedPassage)
+        : htmlToText(hit.summary ?? hit.description ?? hit.body),
       url: hit.canonicalUrl || hit.url || '',
       raw: hit,
     };

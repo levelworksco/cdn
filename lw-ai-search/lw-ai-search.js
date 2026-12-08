@@ -1,6 +1,7 @@
 import { LitElement, html, css }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/all/lit-all.min.js';
 import '../lw-blog-list/lw-blog-list.js';
+import { stripMarks } from '../lw-highlight/lw-highlight.js';
 // The feedback card is switched off for now -- the CTA links to the
 // contact page instead (feedback-cta-href). Kept, not removed, so it can
 // come back; uncomment this and the card markup in _renderModal.
@@ -527,9 +528,26 @@ function htmlToText(raw) {
 // non-chunked docs still have summary/body/bodySummary. Returned as plain text
 // (htmlToText strips any markup); the 3-line limit is CSS (line-clamp), never
 // a JS truncation, since passages can be long and start/end mid-sentence.
+// matchedPassage may carry <mark>…</mark> around matched query words. htmlToText
+// would strip them with every other tag, so they are swapped for private-use
+// sentinels (which survive the parse) and put back afterwards. The result is
+// still text; <lw-blog-list-item> / <lw-blog-overview> turn the marks into
+// real <mark> elements (see lw-highlight.js).
+const MARK_OPEN = '\uE000';
+const MARK_CLOSE = '\uE001';
+function htmlToTextKeepMarks(raw) {
+  const guarded = String(raw ?? '')
+    .replace(/[\uE000\uE001]/g, '')
+    .replace(/<mark>/gi, MARK_OPEN)
+    .replace(/<\/mark>/gi, MARK_CLOSE);
+  return htmlToText(guarded)
+    .replaceAll(MARK_OPEN, '<mark>')
+    .replaceAll(MARK_CLOSE, '</mark>');
+}
+
 function hitExcerpt(hit) {
   if (hit?.matchedPassage != null) {
-    const text = htmlToText(hit.matchedPassage);
+    const text = htmlToTextKeepMarks(hit.matchedPassage);
     // chunkIndex 0 is the opening of the article; anything else is a chunk
     // from the middle, so mark it with a leading ellipsis. A missing
     // chunkIndex is treated like 0 (nothing added).
@@ -3972,7 +3990,7 @@ export class LwAiSearch extends LitElement {
   // "+m" for the remaining (m = total - 1) sources, e.g. "Understanding X +2".
   // Falls back to "Source" only when the title itself is null/undefined.
   _citationLabel(articles) {
-    const title = articles[0]?.title;
+    const title = articles[0]?.title == null ? null : stripMarks(articles[0].title);
     const displayTitle = title == null ? 'Source' : title;
     const more = articles.length - 1;
     return more > 0 ? `${displayTitle} +${more}` : displayTitle;
@@ -4652,7 +4670,7 @@ export class LwAiSearch extends LitElement {
       readTime: hit.readTime ?? '',
       // kept for the detail view
       _body: hit.body ?? '',
-      _summary: hit.matchedPassage ?? hit.summary ?? hit.body ?? hit.bodySummary ?? '',
+      _summary: stripMarks(hit.matchedPassage ?? hit.summary ?? hit.body ?? hit.bodySummary ?? ''),
       _topics: hit.topics ?? hit.tags ?? [],
     };
   }

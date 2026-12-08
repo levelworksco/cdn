@@ -1,5 +1,6 @@
 import { LitElement, html, css }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/all/lit-all.min.js';
+import { renderMarks, stripMarks } from '../lw-highlight/lw-highlight.js';
 
 // Standard "broken/missing image" glyph (picture frame + mountain + sun),
 // shown when a post has no image or its image fails to load.
@@ -84,6 +85,15 @@ export class LwBlogListItem extends LitElement {
     .list-title:hover .list-title-text {
       text-decoration: underline;
       text-underline-offset: 2px;
+    }
+
+    /* Search highlight (<mark> from the backend): a soft tint taken from the
+       chip colour so it follows the theme, never the browser's bright yellow. */
+    mark {
+      background: var(--pl-mark-bg, var(--pl-category-bg, #fdecc8));
+      color: inherit;
+      border-radius: 2px;
+      padding: 0 1px;
     }
 
     .list-excerpt {
@@ -406,7 +416,7 @@ export class LwBlogListItem extends LitElement {
       image,
     } = this.post;
     const img = (image && !this._imageError)
-      ? html`<img src="${image}" alt="${title}"
+      ? html`<img src="${image}" alt="${stripMarks(title)}"
                   @error=${() => { this._imageError = true; }} />`
       : html`<div class="image-placeholder">${IMAGE_PLACEHOLDER_ICON}</div>`;
 
@@ -419,8 +429,8 @@ export class LwBlogListItem extends LitElement {
         <div class="grid-card" style="cursor:pointer" @click=${onClick}>
           <div class="grid-image">${img}</div>
           <div class="grid-body">
-            <div class="grid-title">${title}</div>
-            <div class="grid-excerpt">${excerpt}</div>
+            <div class="grid-title">${renderMarks(title)}</div>
+            <div class="grid-excerpt">${renderMarks(excerpt)}</div>
             <div class="grid-meta">${this._gridMeta(author, avatar, date, readTime, category)}</div>
           </div>
         </div>
@@ -436,9 +446,9 @@ export class LwBlogListItem extends LitElement {
         <div class="list-content">
           <h3 class="list-title ${this.number != null ? 'is-numbered' : ''}">
             ${this.number != null ? html`<span class="list-number">${this.number}.</span>` : ''}
-            <span class="list-title-text">${title}</span>
+            <span class="list-title-text">${renderMarks(title)}</span>
           </h3>
-          <div class="list-excerpt">${excerpt}</div>
+          <div class="list-excerpt">${renderMarks(excerpt)}</div>
           <div class="list-meta list-meta--inline">${meta}</div>
         </div>
         <div class="list-image">${img}</div>

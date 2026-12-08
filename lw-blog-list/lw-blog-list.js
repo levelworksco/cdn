@@ -1,6 +1,7 @@
 import { LitElement, html, css, repeat, nothing }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/all/lit-all.min.js';
 import '../lw-blog-list-item/lw-blog-list-item.js';
+import { stripMarks } from '../lw-highlight/lw-highlight.js';
 import { flowStyles, flowName } from '../lw-flow/lw-flow.js';
 
 const PAGE_LIMIT = 20;
@@ -301,7 +302,7 @@ export class LwBlogList extends LitElement {
 
     const p = e.detail.post;
     const detail = {
-      title:      p.title,
+      title:      stripMarks(p.title),
       url:        p.url,
       image:      p.image,
       // Don't fall back to `excerpt` here — when the backend has no real
@@ -411,12 +412,12 @@ export class LwBlogList extends LitElement {
     switch (this._sort) {
       case 'newest':    return posts.sort((a, b) => new Date(b.date) - new Date(a.date));
       case 'oldest':    return posts.sort((a, b) => new Date(a.date) - new Date(b.date));
-      case 'title-az':  return posts.sort((a, b) => (a.title  || '').localeCompare(b.title  || ''));
-      case 'title-za':  return posts.sort((a, b) => (b.title  || '').localeCompare(a.title  || ''));
+      case 'title-az':  return posts.sort((a, b) => stripMarks(a.title).localeCompare(stripMarks(b.title)));
+      case 'title-za':  return posts.sort((a, b) => stripMarks(b.title).localeCompare(stripMarks(a.title)));
       case 'author-az': return posts.sort((a, b) => (a.author || '').localeCompare(b.author || ''));
       case 'author-za': return posts.sort((a, b) => (b.author || '').localeCompare(a.author || ''));
-      case 'longest':   return posts.sort((a, b) => (b.excerpt?.length || 0) - (a.excerpt?.length || 0));
-      case 'shortest':  return posts.sort((a, b) => (a.excerpt?.length || 0) - (b.excerpt?.length || 0));
+      case 'longest':   return posts.sort((a, b) => stripMarks(b.excerpt).length - stripMarks(a.excerpt).length);
+      case 'shortest':  return posts.sort((a, b) => stripMarks(a.excerpt).length - stripMarks(b.excerpt).length);
       default:          return posts;
     }
   }

@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/all/lit-all.min.js';
+import { markNodes, stripMarks } from '../lw-highlight/lw-highlight.js';
 
 // ─────────────────────────────────────────────────────────────
 // COMPONENT: <lw-blog-overview>
@@ -96,6 +97,13 @@ function injectGlobalStyles() {
     .lw-bov-article:hover .lw-bov-article-title {
       text-decoration: underline;
       text-underline-offset: 2px;
+    }
+
+    .lw-bov-article mark {
+      background: #fdecc8;
+      color: inherit;
+      border-radius: 2px;
+      padding: 0 1px;
     }
 
     .lw-bov-article-excerpt {
@@ -481,11 +489,11 @@ export class LwBlogOverview extends LitElement {
 
       const titleEl = document.createElement('div');
       titleEl.className   = 'lw-bov-article-title';
-      titleEl.textContent = article.title;
+      titleEl.append(...markNodes(article.title));
 
       const excerptEl = document.createElement('div');
       excerptEl.className   = 'lw-bov-article-excerpt';
-      excerptEl.textContent = article.excerpt;
+      excerptEl.append(...markNodes(article.excerpt));
 
       body.appendChild(titleEl);
       body.appendChild(excerptEl);
@@ -494,7 +502,7 @@ export class LwBlogOverview extends LitElement {
       imgWrap.className = 'lw-bov-article-image';
       const img = document.createElement('img');
       img.src     = article.image;
-      img.alt     = article.title;
+      img.alt     = stripMarks(article.title);
       img.loading = 'lazy';
       imgWrap.appendChild(img);
 
@@ -599,7 +607,7 @@ export class LwBlogOverview extends LitElement {
           href=${top.url || '#'}
           target=${external ? '_blank' : nothing}
           rel=${external ? 'noopener noreferrer' : nothing}
-          aria-label=${`Source: ${top.title || 'view article'}`}
+          aria-label=${`Source: ${stripMarks(top.title) || 'view article'}`}
           @click=${e => this._onCitationLinkClick(e, top)}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

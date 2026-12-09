@@ -156,10 +156,10 @@ export class LwRecommendedProducts extends LitElement {
     }
     .title:hover { text-decoration: underline; }
 
-    /* Search highlight (<mark> from the backend): soft chip-coloured tint,
+    /* Search highlight (<mark> from the backend): soft orange tint,
        not the browser's bright yellow. */
     mark {
-      background: var(--pl-mark-bg, var(--pl-category-bg, #fdecc8));
+      background: var(--pl-mark-bg, rgba(250, 175, 69, 0.28));
       color: inherit;
       border-radius: 2px;
       padding: 0 1px;

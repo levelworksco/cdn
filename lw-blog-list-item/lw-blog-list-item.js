@@ -87,10 +87,10 @@ export class LwBlogListItem extends LitElement {
       text-underline-offset: 2px;
     }
 
-    /* Search highlight (<mark> from the backend): a soft tint taken from the
-       chip colour so it follows the theme, never the browser's bright yellow. */
+    /* Search highlight (<mark> from the backend): a soft orange tint;
+       --pl-mark-bg overrides it. Never the browser's bright yellow. */
     mark {
-      background: var(--pl-mark-bg, var(--pl-category-bg, #fdecc8));
+      background: var(--pl-mark-bg, rgba(250, 175, 69, 0.28));
       color: inherit;
       border-radius: 2px;
       padding: 0 1px;

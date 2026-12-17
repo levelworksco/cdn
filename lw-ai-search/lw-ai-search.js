@@ -2839,11 +2839,33 @@ export class LwAiSearch extends LitElement {
     if (changedProperties.has('searchBase') ||
       changedProperties.has('searchKey') ||
       changedProperties.has('searchIndex')) {
-      // The suggested queries run after the theme: the tenant-scoped
-      // endpoint is not available on the deployed API yet, and the
-      // fallback needs the ids the styling config returns.
-      this.refreshTheme().finally(() => this.refreshSuggestedQueries());
+      this._loadWidgetConfig();
     }
+  }
+
+  /**
+   * Loads the styling config and the suggested queries together, and only
+   * then reveals the launcher (_themeSettled). Either call may come back
+   * empty or fail -- the widget then simply keeps its defaults for that
+   * part -- but it is never drawn while either is still in flight, so the
+   * default UI cannot flash before the configured one is applied.
+   *
+   * They run in parallel; the suggested-queries fallback, which needs the
+   * ids from the styling config, waits on _themePromise itself.
+   * themeWaitMs remains the safety net for a request that never answers.
+   */
+  async _loadWidgetConfig() {
+    const token = {};
+    this._configLoad = token;
+    this._themePromise = this.refreshTheme();
+    await Promise.allSettled([
+      this._themePromise,
+      this.refreshSuggestedQueries(),
+    ]);
+    // A newer load (changed key / index) took over; it will settle instead.
+    if (this._configLoad !== token) return;
+    clearTimeout(this._themeTimer);
+    this._themeSettled = true;
   }
 
   get _themeEndpoint() {
@@ -2910,7 +2932,10 @@ export class LwAiSearch extends LitElement {
         }
       }
 
-      // 2. anonymous list, matched on the ids the theme gave us
+      // 2. anonymous list, matched on the ids the theme gave us -- so the
+      // styling config has to have landed first.
+      await this._themePromise;
+      if (this._questionsAbortController !== controller) return null;
       const listRes = await fetch(this._suggestedQueriesListEndpoint, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
@@ -2954,7 +2979,6 @@ export class LwAiSearch extends LitElement {
       this._backendTheme = {};
       this._backendCitationsStyle = null;
       this.promptType = null;
-      this._themeSettled = true;
       return null;
     }
 
@@ -3011,7 +3035,6 @@ export class LwAiSearch extends LitElement {
       this._backendTheme = nextBackendTheme;
       this._backendCitationsStyle = nextCitationsStyle;
       this.promptType = nextPromptType;
-      this._themeSettled = true;
       this.dispatchEvent(new CustomEvent('lw-ai-theme-loaded', {
         detail: { index: this.searchIndex, theme: this._backendTheme },
         bubbles: true,
@@ -3024,7 +3047,6 @@ export class LwAiSearch extends LitElement {
       this._backendTheme = {};
       this._backendCitationsStyle = null;
       this.promptType = null;
-      this._themeSettled = true;
       this.dispatchEvent(new CustomEvent('lw-ai-theme-error', {
         detail: {
           index: this.searchIndex,

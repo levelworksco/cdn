@@ -2943,12 +2943,11 @@ export class LwAiSearch extends LitElement {
 
   /**
    * Widget Styling Config › visible — the on/off switch for the whole widget.
-   * Only an explicit `false` hides it; a missing value (config not loaded,
-   * request failed, older API) keeps it up, same as the display* sections.
+   * Only an explicit `true` shows it. While the config is loading, if the
+   * request fails, or if the field is missing, the widget stays hidden.
    */
   get _widgetVisible() {
-    const raw = this._backendTheme?.visible ?? this._backendTheme?.Visible;
-    return raw !== false;
+    return this._backendTheme?.visible === true;
   }
 
   get _displayOverview() { return this._displaySection('displayOverview', 'DisplayOverview'); }
@@ -3088,6 +3087,8 @@ export class LwAiSearch extends LitElement {
   updated(changedProperties) {
     // After every render, so the reserved space tracks the bar's height
     // through mode switches, minimizing, and position changes.
+    // Hidden while the search was open: release the page it was holding.
+    if (this.modalOpen && !this._widgetVisible) this.closeSearch();
     this._syncBarSpace();
     this._syncChipRows();
     if (this.modalOpen) this._autoSizeInput();
@@ -3300,7 +3301,12 @@ export class LwAiSearch extends LitElement {
       await Promise.all(themeFontFamilies(nextResolvedTheme).map(loadGoogleFont));
       if (this._themeAbortController !== controller) return null;
 
-      this._backendTheme = nextBackendTheme;
+      // `visible` may sit inside widgetStylingConfig or beside it.
+      this._backendTheme = {
+        ...nextBackendTheme,
+        visible: nextBackendTheme.visible ?? nextBackendTheme.Visible
+          ?? payload.visible ?? payload.Visible,
+      };
       this._backendCitationsStyle = nextCitationsStyle;
       this.promptType = nextPromptType;
       this.dispatchEvent(new CustomEvent('lw-ai-theme-loaded', {
@@ -3774,6 +3780,9 @@ export class LwAiSearch extends LitElement {
   }
 
   openSearch(query = '') {
+    // A hidden widget has no modal to open.
+    if (!this._widgetVisible) return false;
+
     // Collapse the question panel so the modal is not layered over it.
     this._setOpen(false);
 
@@ -4746,7 +4755,7 @@ export class LwAiSearch extends LitElement {
   };
 
   render() {
-    // Switched off in the widget styling config: render nothing at all (no
+    // Not switched on by the widget styling config: render nothing at all (no
     // launcher, bar or modal). updated() then releases any reserved bar space.
     if (!this._widgetVisible) return nothing;
     return html`

@@ -1,4 +1,4 @@
-import { LitElement, html, css }
+import { LitElement, html, css, nothing }
   from 'https://cdn.jsdelivr.net/gh/lit/dist@3/all/lit-all.min.js';
 import '../lw-blog-list/lw-blog-list.js';
 import { stripMarks } from '../lw-highlight/lw-highlight.js';
@@ -2941,6 +2941,16 @@ export class LwAiSearch extends LitElement {
     return raw !== false;
   }
 
+  /**
+   * Widget Styling Config › visible — the on/off switch for the whole widget.
+   * Only an explicit `false` hides it; a missing value (config not loaded,
+   * request failed, older API) keeps it up, same as the display* sections.
+   */
+  get _widgetVisible() {
+    const raw = this._backendTheme?.visible ?? this._backendTheme?.Visible;
+    return raw !== false;
+  }
+
   get _displayOverview() { return this._displaySection('displayOverview', 'DisplayOverview'); }
 
   get _displayProducts() { return this._displaySection('displayProducts', 'DisplayProducts'); }
@@ -4736,6 +4746,9 @@ export class LwAiSearch extends LitElement {
   };
 
   render() {
+    // Switched off in the widget styling config: render nothing at all (no
+    // launcher, bar or modal). updated() then releases any reserved bar space.
+    if (!this._widgetVisible) return nothing;
     return html`
       <div class="ai-search-launcher ${this._themeSettled ? '' : 'is-theme-pending'}"
            style=${this._themeStyle}>

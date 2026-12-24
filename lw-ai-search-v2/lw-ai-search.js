@@ -2943,11 +2943,11 @@ export class LwAiSearch extends LitElement {
 
   /**
    * Widget Styling Config › visible — the on/off switch for the whole widget.
-   * Only an explicit `true` shows it. While the config is loading, if the
-   * request fails, or if the field is missing, the widget stays hidden.
+   * Shown by default: only an explicit `false` hides it, so a missing value
+   * (config not loaded, request failed, older API) keeps it up.
    */
   get _widgetVisible() {
-    return this._backendTheme?.visible === true;
+    return this._backendTheme?.visible !== false;
   }
 
   get _displayOverview() { return this._displaySection('displayOverview', 'DisplayOverview'); }
@@ -4755,7 +4755,7 @@ export class LwAiSearch extends LitElement {
   };
 
   render() {
-    // Not switched on by the widget styling config: render nothing at all (no
+    // Switched off in the widget styling config: render nothing at all (no
     // launcher, bar or modal). updated() then releases any reserved bar space.
     if (!this._widgetVisible) return nothing;
     return html`

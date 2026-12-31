@@ -218,6 +218,10 @@ const CITATIONS_STYLES = new Set(['none', 'chip', 'number', 'link']);
 // hits anyway rather than keep the user waiting. See _fetchSummaryStream.
 const STREAM_HITS_GATE_MS = 4000;
 
+// Fallback index for the parallel products search (see _fetchProducts).
+// Used unless a products-index attribute is set on the tag, which overrides it.
+const PRODUCTS_INDEX = 'products';
+
 function normalizeCitationsStyle(value) {
   const v = String(value ?? '').trim().toLowerCase();
   return CITATIONS_STYLES.has(v) ? v : null;
@@ -417,9 +421,10 @@ import { flowStyles, flowName, flowWords } from '../lw-flow/lw-flow.js';
 //                           Empty means same-origin (/api/v1/search/…).
 //   search-key    (String)  X-API-KEY value
 //   widget-id     (String)  required — the widget everything is loaded for:
-//                           searches, styling config, suggested queries
-//   products-widget-id (String) widget the parallel products search runs on,
-//                           default: widget-id
+//                           AI answer, styling config, suggested queries
+//                           (everything except the products search)
+//   products-index (String) index the parallel products search runs on,
+//                           default "products"
 //   search-index  (String)  no longer used by any request; only reported as
 //                           `index` in event details, default "all"
 //   collections   (String)  one collection id; the products search is sent
@@ -612,13 +617,15 @@ export class LwAiSearch extends LitElement {
     searchBase: { type: String, attribute: 'search-base' },
     searchKey: { type: String, attribute: 'search-key' },
     searchIndex: { type: String, attribute: 'search-index' },
-    // The widget every request is made for: searches, styling config and
-    // suggested queries. searchIndex above is only reported in event details.
+    // The widget every request but the products search is made for: AI answer,
+    // styling config and suggested queries. searchIndex above is only reported
+    // in event details.
     widgetId: { type: String, attribute: 'widget-id' },
-    // The widget the products are searched on, in parallel with the main one
-    // (see _fetchProducts). Optional: unset falls back to widgetId, as its key
-    // falls back to searchKey.
-    productsWidgetId: { type: String, attribute: 'products-widget-id' },
+    // The products index searched in parallel with the main request (see
+    // _fetchProducts). Still index-based, not widget-based. Optional: unset
+    // falls back to PRODUCTS_INDEX. It is key-scoped separately, so it carries
+    // its own key.
+    productsIndex: { type: String, attribute: 'products-index' },
     productsSearchKey: { type: String, attribute: 'products-search-key' },
     // A single collection id. Sent to the products search only, as
     // filter: { collections: [id] } -- the blog/summary calls are untouched.
@@ -2775,8 +2782,8 @@ export class LwAiSearch extends LitElement {
     this.searchKey = '';
     this.searchIndex = 'all';
     this.widgetId = '';
-    // Empty falls back to widgetId, see _productsWidgetId.
-    this.productsWidgetId = '';
+    // Empty falls back to PRODUCTS_INDEX, see _productsIndex.
+    this.productsIndex = '';
     this.collections = '';
     // Empty falls back to searchKey in _fetchProducts; set products-search-key
     // on the tag to the products index's own key.
@@ -4363,20 +4370,21 @@ export class LwAiSearch extends LitElement {
     return more > 0 ? `${displayTitle} +${more}` : displayTitle;
   }
 
-  // ── Products: POST {base}/api/v1/search/widgets/{widgetId} ──────────
+  // ── Products: POST {base}/api/v1/search/products (PRODUCTS_INDEX) ───
   // A second search fired in parallel with the AI overview request (see
-  // _commitSearch), on the products widget, with the same query. The plain
-  // search endpoint returns a `hits` array only — no AI overview. Hits land
+  // _commitSearch), on the products index, with the same query. The plain
+  // /search endpoint returns a `hits` array only — no AI overview. Hits land
   // in _productResults and a `lw-ask-products` event is dispatched; rendering
   // them is wired separately.
-  // The tag's products-widget-id wins when set; otherwise widget-id.
-  get _productsWidgetId() {
-    return String(this.productsWidgetId ?? '').trim() || String(this.widgetId ?? '').trim();
+  // The one request that is index-based rather than widget-based. The tag's
+  // products-index wins when set; otherwise the PRODUCTS_INDEX constant.
+  get _productsIndex() {
+    return String(this.productsIndex ?? '').trim() || PRODUCTS_INDEX;
   }
 
   get _productsSearchUrl() {
     const base = (this.searchBase || '').replace(/\/+$/, '');
-    return `${base}/api/v1/search/widgets/${encodeURIComponent(this._productsWidgetId)}`;
+    return `${base}/api/v1/search/${encodeURIComponent(this._productsIndex)}`;
   }
 
   // Filter for the products search only. The `collections` attribute holds
@@ -4394,14 +4402,11 @@ export class LwAiSearch extends LitElement {
     this._productsAbort = ctrl;
 
     try {
-      if (!this._productsWidgetId) {
-        throw new Error('the widget-id or products-widget-id attribute is required');
-      }
       const res = await fetch(this._productsSearchUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          // The products widget can carry its own key; fall back to the
+          // The products index is key-scoped separately; fall back to the
           // main search key when no products key is configured.
           'X-API-KEY': this.productsSearchKey || this.searchKey,
         },
@@ -4426,7 +4431,8 @@ export class LwAiSearch extends LitElement {
       this.dispatchEvent(new CustomEvent('lw-ask-products', {
         detail: {
           query,
-          widgetId: this._productsWidgetId,
+          index: this._productsIndex,
+          widgetId: this.widgetId,
           results: this._productResults,
           total: data?.estimatedTotalHits ?? this._productResults.length,
         },
